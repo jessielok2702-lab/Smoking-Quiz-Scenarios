@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>AI Role Decision Game — Smoking Scenarios (Immediate-Lose + Quiz CTA)</title>
+  <style>
+:root{
+  --bg1:#0b0310;--bg2:#16021e;--accent:#8b5cf6;--accent-2:#ff6b81;
+  --glass:rgba(255,255,255,0.04);--text:#e6e6e9;--muted:#bdb8c6;--success:#3bdf9a;
+  --card-radius:18px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial;
+  background:linear-gradient(180deg,var(--bg1),var(--bg2) 65%);color:var(--text);-webkit-font-smoothing:antialiased;overflow:hidden;
+}
+.bg-canvas{position:fixed;inset:0;z-index:0;width:100%;height:100%}
+.app{position:relative;z-index:2;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 18px}
+.screen{width:100%;max-width:520px;margin:0 auto;display:none;align-items:center;justify-content:center}
+.screen.active{display:flex}.screen.hidden{display:none}
+.card{width:100%;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.02));border-radius:var(--card-radius);padding:20px;box-shadow:0 10px 30px rgba(3,2,8,0.6);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.04)}
+.title{margin:0;font-size:1.6rem}.subtitle{margin:6px 0 0;color:var(--muted);font-size:.95rem}
+.hero-emoji{font-size:64px;text-align:center;margin:14px 0;filter:drop-shadow(0 6px 14px rgba(139,92,246,0.24))}
+.pitch{color:var(--muted);text-align:center;margin:12px 0 18px}
+.controls{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:14px}
+.btn{padding:12px 18px;border-radius:12px;border:0;background:transparent;color:var(--text);font-weight:600;cursor:pointer;min-width:140px;transition:all .2s}
+.btn.primary{background:linear-gradient(90deg,rgba(139,92,246,0.18),rgba(255,107,129,0.14));box-shadow:0 6px 20px rgba(139,92,246,0.12);border:1px solid rgba(139,92,246,0.14)}
+.btn.quiz{min-width:unset;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg, rgba(139,92,246,0.12), rgba(255,107,129,0.08));border:1px solid rgba(139,92,246,0.12)}
+.switch{position:relative;display:inline-block;width:44px;height:26px}
+.switch input{display:none}
+.slider{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,0.06);border-radius:34px;transition:.2s}
+.slider:before{position:absolute;content:"";height:18px;width:18px;left:4px;top:4px;background:white;border-radius:50%;transition:.2s}
+.switch input:checked + .slider{background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.switch input:checked + .slider:before{transform:translateX(18px)}
+.story-card .top-row{display:flex;gap:12px;align-items:center}
+.avatar{font-size:46px;padding:6px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:12px;display:flex;align-items:center;justify-content:center;width:64px;height:64px}
+.scenario-title{margin:0;font-size:1.1rem}.score{color:var(--muted);font-size:.9rem;margin-top:6px}
+.story-text{margin-top:14px;font-size:1rem;line-height:1.45;color:#e8e6ea}
+.dialogue{margin:14px 0 8px;padding:12px;border-radius:12px;background:linear-gradient(90deg,rgba(139,92,246,0.06),rgba(255,107,129,0.03));border:1px solid rgba(255,255,255,0.02);color:var(--text);font-style:italic}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.option-btn{background:var(--glass);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);color:var(--text);text-align:left;cursor:pointer;min-height:72px;display:flex;flex-direction:column;justify-content:center;transition:transform .18s,box-shadow .18s;font-weight:700;box-shadow:0 8px 20px rgba(3,2,8,0.45)}
+.option-btn:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(139,92,246,0.12);outline:2px solid rgba(139,92,246,0.12)}
+.option-label{font-size:13px;color:var(--muted);margin-bottom:6px}.option-text{font-size:15px;line-height:1.2}
+.result-card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px}.result-emoji{font-size:56px;margin-bottom:12px}.result-title{margin:0 0 8px}.result-text{color:var(--muted);margin-bottom:12px}
+.point-badge{display:inline-block;padding:8px 12px;border-radius:999px;background:linear-gradient(90deg,var(--success),#2ad67a);color:#052915;font-weight:700;margin-bottom:12px}
+.final-card{text-align:center;padding:28px}.final-emoji{font-size:52px;margin-bottom:10px}.final-title{margin:0 0 8px}.final-score{font-size:20px;margin:6px 0 12px}.final-rank{background:linear-gradient(90deg,rgba(139,92,246,0.06),rgba(255,107,129,0.04));padding:10px;border-radius:12px;display:inline-block;color:var(--text);font-weight:700}
+.fun-message{margin-top:12px;color:#ffb4c6;font-weight:800;background:linear-gradient(90deg, rgba(255,107,129,0.06), rgba(139,92,246,0.04));padding:10px;border-radius:12px;display:inline-block;}
+.quiz-cta{margin-top:14px;text-align:center}
+@media (max-width:420px){.card{padding:16px}.hero-emoji{font-size:56px}.avatar{width:56px;height:56px;font-size:38px}.option-btn{min-height:68px;padding:10px}}
+@keyframes cardIn{0%{transform:translateY(18px) scale(.997);opacity:0}100%{transform:none;opacity:1}}
+.fade-in{animation:fadeIn .35s both}@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.option-btn.disabled{pointer-events:none;opacity:0.7;filter:saturate(.7)}
+.option-btn.correct{outline:2px solid rgba(59,223,154,0.18);box-shadow:0 18px 40px rgba(59,223,154,0.06);transform:translateY(-4px)}
+.option-btn.wrong{outline:2px solid rgba(255,118,118,0.12);box-shadow:0 18px 40px rgba(255,118,118,0.05)}
+.hidden{display:none}
+.option-btn:focus{outline:3px solid rgba(139,92,246,0.12)}
+  </style>
+</head>
+<body>
+  <canvas id="bgCanvas" class="bg-canvas" aria-hidden="true"></canvas>
+  <main class="app">
+    <section id="startScreen" class="screen active">
+      <div class="card cinematic">
+        <div class="title-block">
+          <h1 class="title">AI Role Decision Game</h1>
+          <p class="subtitle">Every choice creates a different outcome</p>
+        </div>
+        <div class="hero-emoji">🚭</div>
+        <p class="pitch">All scenarios focus on smoking, vaping, and secondhand smoke. A wrong choice ends the simulation.</p>
+        <div class="controls">
+          <button id="startBtn" class="btn primary">Start Simulation</button>
+          <div class="sound-toggle">
+            <label class="switch"><input id="soundToggle" type="checkbox" checked /><span class="slider"></span></label>
+            <small style="color:var(--muted)">Sound</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="scenarioScreen" class="screen">
+      <div class="card cinematic story-card">
+        <div class="top-row">
+          <div class="avatar">🧭</div>
+          <div class="meta">
+            <h2 id="scenarioTitle" class="scenario-title">Scenario Title</h2>
+            <div class="score">Round <span id="roundNum">1</span>/5 • Score <span id="scoreNum">0</span></div>
+          </div>
+        </div>
+        <div id="storyText" class="story-text">Story</div>
+        <blockquote id="dialogue" class="dialogue">“Quote”</blockquote>
+        <div id="options" class="options"></div>
+      </div>
+    </section>
+
+    <section id="resultScreen" class="screen overlay hidden">
+      <div class="card cinematic result-card">
+        <div id="resultEmoji" class="result-emoji">✨</div>
+        <h3 id="resultTitle" class="result-title">Outcome</h3>
+        <p id="resultText" class="result-text"></p>
+        <div id="pointBadge" class="point-badge">+1 Point</div>
+        <div class="controls"><button id="nextBtn" class="btn primary">Next Scenario</button></div>
+      </div>
+    </section>
+
+    <section id="finalScreen" class="screen hidden">
+      <div class="card cinematic final-card">
+        <div class="final-emoji">🏁</div>
+        <h2 class="final-title">Simulation Complete</h2>
+        <p class="final-score">Your Score: <span id="finalScore">0</span>/5</p>
+        <p id="finalRank" class="final-rank">Rank</p>
+
+        <!-- Joke punishment message area -->
+        <div id="funMessage" class="fun-message" aria-live="polite"></div>
+
+        <!-- External quiz call-to-action -->
+        <div class="quiz-cta">
+          <p style="margin:0 0 8px;color:var(--muted)">Want another quick challenge? Try the Be Smoke Free quiz:</p>
+          <a id="externalQuizBtn" class="btn quiz" href="https://besmokefree.com.au/quiz/" target="_blank" rel="noopener noreferrer">Play Be Smoke Free Quiz</a>
+        </div>
+
+        <div class="controls" style="margin-top:14px"><button id="playAgainBtn" class="btn">Play Again</button></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+/* Shuffle */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* Light click tone */
+const audioCtx=(window.AudioContext||window.webkitAudioContext)?new(window.AudioContext||window.webkitAudioContext)():null;
+function playClickTone(){ if(!audioCtx) return; const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type='sine'; o.frequency.value=640; g.gain.value=0.0001; o.connect(g); g.connect(audioCtx.destination); g.gain.exponentialRampToValueAtTime(0.02,audioCtx.currentTime+0.01); o.start(); setTimeout(()=>{ g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.12); o.stop(audioCtx.currentTime+0.15); },80); }
+
+/* Smoking-focused scenario pool (18 items) */
+const scenarioPool = [
+  { id:'sm1', title:'Smoking by Stroller', story:'A person lights a cigarette on a nearby bench while a parent sits close by with a stroller.', quote:'“I need a quick one.”', choices:['Politely ask them to move away from children.','Ignore — it’s their choice.','Film them to shame later.','Tell the parent to handle it.'], correct:0, consequences:['A polite request reduces secondhand smoke exposure and is respectful.','Ignoring leaves children exposed.','Filming escalates and invades privacy.','Shifting responsibility avoids immediate help.'] },
+  { id:'sm2', title:'Smoking at Bus Stop', story:'Someone lights up at a busy bus stop where people queue closely.', quote:'“Bus waits are long — I’ll smoke here.”', choices:['Ask them to put it out or step away.','Move further down the stop yourself.','Stand directly next to them politely to smell it.','Call transit authorities immediately.'], correct:0, consequences:['Direct, polite requests can stop the behavior quickly and protect others.','Moving helps you but others remain exposed.','Provocation causes conflict.','Authority may help but is slower; polite request first.'] },
+  { id:'sm3', title:'Vaping in School Courtyard', story:'A student is vaping near others in a school courtyard where vaping is banned.', quote:'“It’s just flavored water, relax.”', choices:['Inform a teacher discreetly.','Confront loudly and shout at them.','Join in to fit in.','Post about it online.'], correct:0, consequences:['Discreetly notifying staff enforces rules without public shaming.','Loud confrontation escalates drama.','Joining undermines rules and health.','Posting spreads gossip and hurts privacy.'] },
+  { id:'sm4', title:'Smoking Near Pregnant Person', story:'A smoker stands on a balcony exhaling smoke toward a pregnant neighbor\'s window.', quote:'“The breeze will carry it away.”', choices:['Knock and explain health concerns politely.','Ignore — it’s outside.','Throw water on their cigarette.','Complain on social media about the neighbor.'], correct:0, consequences:['Talking politely often resolves and respects neighbor relations.','Ignoring risks harm to the pregnant person.','Aggression is unsafe.','Social media shaming escalates conflict.'] },
+  { id:'sm5', title:'Discarded Cigarette Butt', story:'You see someone toss a smoldering cigarette butt into dry grass at a park.', quote:'“It’s fine, it’ll go out.”', choices:['Extinguish it and inform park staff.','Walk away quickly.','Kick it into bushes to hide it.','Record and post to shame them.'], correct:0, consequences:['Extinguishing prevents fires and reporting helps safety.','Walking away risks wildfire.','Hiding it still risks fire.','Posting publicly can be disproportionate and unsafe.'] },
+  { id:'sm6', title:'Driver Smoking with Kids', story:'A driver smokes in a car while kids are in the back seat.', quote:'“They won’t notice.”', choices:['Offer to drive instead or ask driver to stop.','Ignore — not your car.','Spray air freshener into the car.','Report to child services immediately.'], correct:0, consequences:['Asking the driver to stop or offering help reduces immediate harm.','Ignoring endangers children.','Freshener won’t remove toxic smoke.','Reporting is serious; direct intervention first if safe.'] },
+  { id:'sm7', title:'Smoking Near Oxygen Tank', story:'A person smokes beside a home oxygen tank outside a clinic.', quote:'“I’m careful.”', choices:['Politely ask them to move far away and call staff.','Stand and observe quietly.','Throw the cigarette away aggressively.','Film for evidence.'], correct:0, consequences:['Moving them and alerting staff prevents explosion risk.','Observing wastes critical time.','Aggression risks escalation.','Filming ignores immediate danger.'] },
+  { id:'sm8', title:'Indoor Office Smoking', story:'A coworker lights a cigarette near the office ventilation intake.', quote:'“I’ll only do one puff.”', choices:['Speak privately and ask them to stop indoors.','Ignore to avoid workplace tension.','Leave an anonymous complaint.','Open all windows loudly to show harm.'], correct:0, consequences:['Private, respectful request protects coworkers and keeps professionalism.','Ignoring harms air quality for all.','Anonymous complaint may be necessary but talk first.','Dramatic actions cause workplace conflict.'] },
+  { id:'sm9', title:'Smoke in Restaurant Entrance', story:'A group smokes at a restaurant entrance where diners pass by.', quote:'“We’ll be quick, it’s outside.”', choices:['Ask host/manager to enforce non-smoking near entrance.','Tell diners to move their tables.','Spray water to douse cigarettes.','Stand in front of them to block them.'], correct:0, consequences:['Manager enforcement is appropriate and fair.','Telling diners is inappropriate.','Dousing is aggressive.','Blocking is confrontational and unsafe.'] },
+  { id:'sm10', title:'Teen Offered a Cigarette', story:'A teen is pressured by peers to try a cigarette at a party.', quote:'“You’ll look cool.”', choices:['Help them refuse and suggest alternatives.','Encourage them to try it once.','Laugh and record for social media.','Leave them to decide alone.'], correct:0, consequences:['Supporting refusal reduces harm and peer pressure.','Encouraging introduces addiction risk.','Recording humiliates and spreads harm.','Abandoning ignores risky peer influence.'] },
+  { id:'sm11', title:'Vape Cloud in Gym', story:'Someone vapes in a gym changing room, making others cough.', quote:'“No smoke here, it’s fine.”', choices:['Ask them to stop and explain the rule.','Hold your breath and leave the area.','Spray cleaning fluid on equipment.','Post about it on the gym board.'], correct:0, consequences:['A calm request enforces rules and protects others.','Leaving helps you but doesn’t stop behavior.','Spraying is inappropriate and unsanitary.','Public posts can embarrass and escalate.'] },
+  { id:'sm12', title:'Smoking on Balcony with Baby', story:'A person smokes on a balcony directly below where a baby sleeps on a porch swing.', quote:'“It’s fresh air.”', choices:['Approach and kindly ask about moving or timing.','Ignore — it’s external property.','Clap loudly to get their attention angrily.','Call local authorities at once.'], correct:0, consequences:['Kind conversation can arrange safer timing or place.','Ignoring risks baby’s health.','Shouting risks conflict.','Authorities can help but try neighborly approach first.'] },
+  { id:'sm13', title:'Cigarette Near Flammable Liquids', story:'At a repair shop someone smokes near containers of flammable liquids.', quote:'“I won’t flick it near them.”', choices:['Warn them and get staff to remove hazards.','Light a cigarette yourself to show confidence.','Leave and ignore the danger.','Take the cigarette away forcefully.'], correct:0, consequences:['Warning and alerting staff prevents explosions.','Taking risks invites disaster.','Leaving ignores imminent danger.','Forceful removal risks confrontation; get staff.'] },
+  { id:'sm14', title:'Smoking Near Asthmatic Friend', story:'Your friend with asthma sits nearby as someone smokes on the terrace.', quote:'“I can handle a little smoke.”', choices:['Ask smoker to move or move your friend to safety.','Tell your friend to toughen up.','Light another cigarette to mask smell.','Shout at the smoker angrily.'], correct:0, consequences:['Protecting your friend and asking smoker to move reduces triggers.','Telling them to endure is unsupportive.','Adding smoke worsens the situation.','Shouting escalates conflict.'] },
+  { id:'sm15', title:'Public Park Smoking Ban', story:'Signs show smoking is banned but visitors ignore them during a crowded event.', quote:'“The sign is just decoration.”', choices:['Report to event staff and suggest enforcement.','Pick up a cigarette butt and toss it.','Confront every smoker aggressively.','Move away and complain later online.'], correct:0, consequences:['Staff enforcement helps everyone; reporting is constructive.','Tossing butts is littering and unsafe.','Aggressive confrontation is risky.','Complaining later doesn’t stop immediate harm.'] },
+  { id:'sm16', title:'Smoking While Cooking', story:'A neighbor smokes on a shared rooftop grill while others cook below.', quote:'“Grilling and smoking go together.”', choices:['Ask them to step away from the cooking area.','Light your own cigarette to join.','Ignore — rooftop is open.','Throw water on their cigarette.'], correct:0, consequences:['Moving away reduces cross-contamination and safety concerns.','Joining increases exposure for others.','Ignoring leaves others affected.','Throwing water is aggressive and dangerous.'] },
+  { id:'sm17', title:'E-cigarette Near Pregnant Colleague', story:'A pregnant colleague walks into an office where a coworker is vaping at their desk.', quote:'“It’s only vapor.”', choices:['Remind the coworker of workplace policy and request they step outside.','Post a passive-aggressive note.','Hold your breath and continue working.','Record the scene to escalate later.'], correct:0, consequences:['A calm reminder balances policy enforcement and respect.','Notes can create tension.','Enduring maintains unhealthy exposure.','Recording delays action and invades privacy.'] },
+  { id:'sm18', title:'Smoldering Butt in Playground', story:'Children are playing nearby while an adult leaves a smoldering butt in playground mulch.', quote:'“It’ll go out.”', choices:['Put it out safely and inform caretakers.','Pick it up and throw it in the trash without extinguishing.','Ignore because someone else will handle it.','Confront the adult angrily in front of children.'], correct:0, consequences:['Extinguishing and informing caretakers keeps kids safe.','Throwing smoldering butt risks fire.','Ignoring risks safety.','Public confrontations can alarm children and escalate.'] }
+];
+
+/* Game state */
+const TOTAL_ROUNDS = 5;
+let usedQuestions = [], currentSet = [], currentRoundIndex = 0, score = 0, soundEnabled = true;
+// new flag to know if the run ended by immediate wrong answer (loss)
+let lastOutcomeWasLoss = false;
+
+/* DOM */
+const startScreen = document.getElementById('startScreen');
+const scenarioScreen = document.getElementById('scenarioScreen');
+const resultScreen = document.getElementById('resultScreen');
+const finalScreen = document.getElementById('finalScreen');
+const startBtn = document.getElementById('startBtn');
+const soundToggle = document.getElementById('soundToggle');
+const scenarioTitle = document.getElementById('scenarioTitle');
+const storyText = document.getElementById('storyText');
+const dialogue = document.getElementById('dialogue');
+const optionsContainer = document.getElementById('options');
+const roundNum = document.getElementById('roundNum');
+const scoreNum = document.getElementById('scoreNum');
+const resultEmoji = document.getElementById('resultEmoji');
+const resultTitle = document.getElementById('resultTitle');
+const resultText = document.getElementById('resultText');
+const pointBadge = document.getElementById('pointBadge');
+const nextBtn = document.getElementById('nextBtn');
+const finalScoreEl = document.getElementById('finalScore');
+const finalRankEl = document.getElementById('finalRank');
+const funMessageEl = document.getElementById('funMessage'); // new element for joke
+const playAgainBtn = document.getElementById('playAgainBtn');
+
+/* Start game */
+function startGame(){
+  currentRoundIndex = 0; score = 0; scoreNum.textContent = score;
+  lastOutcomeWasLoss = false; // reset loss flag at start
+  let available = scenarioPool.filter(s => !usedQuestions.includes(s.id));
+  if(available.length < TOTAL_ROUNDS) usedQuestions = [];
+  shuffle(available);
+  currentSet = available.slice(0, TOTAL_ROUNDS);
+  currentSet.forEach(s => usedQuestions.push(s.id));
+  startScreen.classList.remove('active'); startScreen.classList.add('hidden');
+  finalScreen.classList.add('hidden'); resultScreen.classList.add('hidden');
+  scenarioScreen.classList.add('active'); scenarioScreen.classList.remove('hidden');
+  renderRound();
+}
+
+/* Render */
+function renderRound(){
+  const item = currentSet[currentRoundIndex];
+  if(!item) return endGame();
+  roundNum.textContent = currentRoundIndex + 1;
+  scoreNum.textContent = score;
+  scenarioTitle.textContent = item.title;
+  storyText.textContent = item.story;
+  dialogue.textContent = item.quote;
+  const avatarEl = document.querySelector('.avatar');
+  avatarEl.textContent = '🚭';
+  optionsContainer.innerHTML = '';
+  item.choices.forEach((text, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn fade-in';
+    btn.setAttribute('data-index', idx);
+    btn.innerHTML = `<div class="option-label">${String.fromCharCode(65+idx)}</div><div class="option-text">${text}</div>`;
+    btn.addEventListener('click', () => handleChoice(btn, idx, item));
+    optionsContainer.appendChild(btn);
+  });
+}
+
+/* Handle choice: immediate lose on wrong */
+function handleChoice(btn, idx, item){
+  const all = optionsContainer.querySelectorAll('.option-btn');
+  all.forEach(b => b.classList.add('disabled'));
+  if(soundEnabled) playClickTone();
+  btn.classList.add('selected');
+  const correct = idx === item.correct;
+
+  setTimeout(() => {
+    // Mark visuals
+    all.forEach(b => {
+      const bIdx = parseInt(b.getAttribute('data-index'), 10);
+      if(bIdx === item.correct) b.classList.add('correct');
+      if(bIdx === idx && bIdx !== item.correct) b.classList.add('wrong');
+    });
+
+    if(correct){
+      lastOutcomeWasLoss = false;
+      // Normal flow: show result, award point, wait for Next
+      resultEmoji.textContent = '✅';
+      resultTitle.textContent = 'Good Choice';
+      pointBadge.style.display = 'inline-block';
+      resultText.textContent = item.consequences[idx] + ' (+1 point awarded)';
+      score += 1; scoreNum.textContent = score;
+      resultScreen.classList.remove('hidden'); resultScreen.classList.add('active');
+      nextBtn.focus();
+    } else {
+      // Immediate lose flow
+      lastOutcomeWasLoss = true;
+      resultEmoji.textContent = '❌';
+      resultTitle.textContent = 'You Lost';
+      pointBadge.style.display = 'none';
+      resultText.textContent = item.consequences[idx] + ' — This choice ends the simulation.';
+      resultScreen.classList.remove('hidden'); resultScreen.classList.add('active');
+
+      // After short delay, go to final screen
+      setTimeout(() => {
+        resultScreen.classList.add('hidden'); resultScreen.classList.remove('active');
+        endGame();
+      }, 1000); // 1 second pause so user sees the outcome
+    }
+  }, 360);
+}
+
+/* Next round or end */
+function nextRound(){
+  resultScreen.classList.add('hidden'); resultScreen.classList.remove('active');
+  currentRoundIndex += 1;
+  if(currentRoundIndex >= TOTAL_ROUNDS) endGame(); else renderRound();
+}
+
+/* End */
+function endGame(){
+  scenarioScreen.classList.remove('active'); scenarioScreen.classList.add('hidden');
+  finalScreen.classList.remove('hidden'); finalScreen.classList.add('active');
+  finalScoreEl.textContent = score;
+
+  // Rank logic unchanged
+  let rank = '';
+  if(score === TOTAL_ROUNDS) rank = 'Ethical Guardian';
+  else if(score === TOTAL_ROUNDS - 1) rank = 'Responsible Thinker';
+  else if(score === 3) rank = 'Balanced Player';
+  else rank = 'Learning Phase';
+  finalRankEl.textContent = rank;
+
+  // Joke punishment message when the run ended by a wrong answer
+  if(lastOutcomeWasLoss){
+    // Playful message with evil emojis and clear "just kidding"
+    funMessageEl.innerHTML = 'Transfer me RM1 as punishment 😈👿 — just kidding! (No real payment required)';
+  } else {
+    funMessageEl.innerHTML = ''; // clear when normal finish
+  }
+}
+
+/* Play again */
+function playAgain(){
+  usedQuestions = [];
+  lastOutcomeWasLoss = false;
+  funMessageEl.innerHTML = '';
+  startScreen.classList.remove('hidden'); startScreen.classList.add('active');
+  finalScreen.classList.remove('active'); finalScreen.classList.add('hidden');
+}
+
+/* Bind events */
+startBtn.addEventListener('click', () => { if(soundEnabled) playClickTone(); startGame(); });
+nextBtn.addEventListener('click', () => { if(soundEnabled) playClickTone(); nextRound(); });
+playAgainBtn.addEventListener('click', () => { if(soundEnabled) playClickTone(); playAgain(); });
+soundToggle.addEventListener('change', (e) => {
+  soundEnabled = e.target.checked;
+  if(!soundEnabled && audioCtx && audioCtx.state !== 'closed') { if(audioCtx.suspend) audioCtx.suspend(); }
+  else if(soundEnabled && audioCtx && audioCtx.state === 'suspended'){ if(audioCtx.resume) audioCtx.resume(); }
+});
+document.addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' ') { const el = document.activeElement; if(el && el.classList && el.classList.contains('option-btn')) el.click(); } });
+
+/* Background particles */
+const canvas = document.getElementById('bgCanvas'), ctx = canvas.getContext('2d');
+let particles = [], w = canvas.width = innerWidth, h = canvas.height = innerHeight;
+const particleCount = Math.min(40, Math.floor(w / 30));
+function makeParticles(){ particles = []; for(let i=0;i<particleCount;i++){ particles.push({ x:Math.random()*w, y:Math.random()*h, r:0.6+Math.random()*2.6, vx:(Math.random()-0.5)*0.2, vy:(Math.random()-0.5)*0.2, hue:250+Math.random()*40, alpha:0.06+Math.random()*0.08 }); } }
+function resizeCanvas(){ w = canvas.width = innerWidth; h = canvas.height = innerHeight; makeParticles(); }
+addEventListener('resize', resizeCanvas);
+function draw(){ ctx.clearRect(0,0,w,h); const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,'rgba(11,3,16,0.18)'); g.addColorStop(1,'rgba(16,2,26,0.24)'); ctx.fillStyle = g; ctx.fillRect(0,0,w,h); particles.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; if(p.x<-10) p.x=w+10; if(p.x>w+10) p.x=-10; if(p.y<-10) p.y=h+10; if(p.y>h+10) p.y=-10; ctx.beginPath(); ctx.fillStyle = `hsla(${p.hue},70%,60%,${p.alpha})`; ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); }); requestAnimationFrame(draw); }
+resizeCanvas(); draw();
+  </script>
+</body>
+</html>
